@@ -1,0 +1,481 @@
+/* Quest tiers, journals, photo entries, and progression panels. */
+.quest-stage-heading {
+  color:#b9d9e5;
+  font-size:12px;
+  margin:15px 0 5px;
+  padding:4px 3px;
+  font-weight:800;
+  text-transform:uppercase;
+  letter-spacing:.1em
+}
+
+.quest-stage-heading:first-child {
+  margin-top:0
+}
+
+/* V7 quest browsing and photo journals */
+.quest-tier-tools {
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:12px;
+  margin:12px 0
+}
+
+.quest-tier-tools select {
+  margin-left:6px;
+  max-width:100%
+}
+
+.quest-tier-tools details summary {
+  cursor:pointer;
+  color:#b8dce8;
+  font-size:12px;
+  font-weight:700
+}
+
+.tier-guide {
+  display:grid;
+  gap:5px;
+  margin-top:8px
+}
+
+.tier-guide>div {
+  display:flex;
+  align-items:center;
+  gap:8px
+}
+
+.tier[data-level=quick] {
+  color:#abe4bc;
+  border-color:#6cae8577
+}
+
+.tier[data-level=focused] {
+  color:#91d7fb;
+  border-color:#61a3d077
+}
+
+.tier[data-level=project] {
+  color:#d1b4ff;
+  border-color:#aa83dc77
+}
+
+.tier[data-level=signature] {
+  color:#ffe2a2;
+  border-color:#c4a36477
+}
+
+.tier[data-level=grand] {
+  color:#ffb5c7;
+  border-color:#e394aa;
+  background:#462c43
+}
+
+.weapon-guide {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:14px 0
+}
+
+.weapon-guide>div {
+  border:1px solid #43687d;
+  border-radius:9px;
+  padding:13px;
+  background:#102638
+}
+
+.weapon-guide h3 {
+  color:#bce6ed;
+  font-size:15px;
+  margin-bottom:5px
+}
+
+.weapon-guide p {
+  font-size:13px;
+  color:var(--muted)
+}
+
+.photo-preview:has(.photo-caption-label) {
+  display:flex;
+  flex-direction:column;
+  aspect-ratio:auto;
+  height:auto;
+  overflow:visible;
+  gap:4px;
+  padding-bottom:6px
+}
+
+.photo-preview .photo-caption-label {
+  padding:0 6px;
+  color:#c2dce5;
+  font-size:11px
+}
+
+.photo-preview .photo-caption-label textarea {
+  display:block;
+  width:100%;
+  min-height:75px;
+  font-size:12px;
+  resize:vertical;
+  margin-top:5px
+}
+
+.photo-previews {
+  align-items:start
+}
+
+.photo-preview:has(.photo-caption-label) img {
+  height:130px;
+  aspect-ratio:auto;
+  object-fit:contain
+}
+
+.photo-preview:has(.photo-caption-label) button {
+  position:absolute;
+  top:5px;
+  right:5px
+}
+
+.story-photo-grid figure {
+  margin:0;
+  min-width:0
+}
+
+.story-photo-grid figure:first-child {
+  grid-column:1/-1
+}
+
+.story-photo-grid figure:first-child img {
+  max-height:310px
+}
+
+.story-photo-grid figure:not(:first-child) img {
+  max-height:180px
+}
+
+.story-photo-grid figcaption {
+  font-size:12px;
+  line-height:1.45;
+  color:#53656a;
+  margin:6px 0 9px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere
+}
+
+.story-photo-grid figure:has(figcaption) {
+  background:#fefbf2;
+  border:1px solid #ded8c9;
+  border-radius:8px;
+  padding:6px
+}
+
+.story-photo-grid figure:has(figcaption) figcaption {
+  padding:0 5px
+}
+
+.story-photo-grid figure button {
+  width:100%
+}
+
+@media(max-width:620px) {
+  .weapon-guide {
+    grid-template-columns:1fr
+  }
+  .quest-tier-tools {
+    align-items:flex-start
+  }
+  .quest-tier-tools label {
+    max-width:100%
+  }
+  .story-photo-grid figure:has(figcaption) {
+    grid-column:1/-1
+  }
+  .story-photo-grid figure:has(figcaption) img {
+    max-height:310px
+  }
+}
+
+.progress-road {
+  display:grid;
+  gap:12px;
+  margin:15px 0
+}
+
+.milestone {
+  display:grid;
+  grid-template-columns:45px 1fr;
+  gap:14px;
+  border:1px solid var(--border,#35566a);
+  border-radius:12px;
+  padding:16px;
+  background:#102537
+}
+
+.milestone.achieved {
+  border-color:#4b8e7d;
+  background:#13312f
+}
+
+.milestone-symbol {
+  height:42px;
+  width:42px;
+  border-radius:12px;
+  display:grid;
+  place-items:center;
+  background:#28465a;
+  color:#b5e8f4;
+  font-size:19px;
+  font-weight:800
+}
+
+.milestone.achieved .milestone-symbol {
+  background:#225449;
+  color:#b4f2cd
+}
+
+.milestone h3 {
+  margin:0 0 6px
+}
+
+.milestone p {
+  margin:0 0 10px;
+  color:#c4d5e2;
+  line-height:1.55
+}
+
+.milestone small {
+  display:block;
+  margin-top:7px;
+  color:#9ac0cc
+}
+
+.milestone .actionrow {
+  align-items:end
+}
+
+.milestone label {
+  min-width:190px
+}
+
+.milestone select {
+  margin-top:4px
+}
+
+.photo-previews {
+  display:flex;
+  flex-direction:column;
+  gap:12px;
+  align-items:stretch
+}
+
+.journal-entry.photo-preview {
+  border:1px solid #355c73;
+  padding:12px;
+  border-radius:12px;
+  background:#0e2233;
+  gap:10px
+}
+
+.entry-top {
+  display:flex;
+  align-items:center;
+  gap:10px;
+  padding-right:27px
+}
+
+.entry-top strong {
+  color:#c4e9fb
+}
+
+.entry-status {
+  font-size:11px;
+  color:#9ab7c8
+}
+
+.entry-body {
+  display:grid;
+  grid-template-columns:minmax(130px,1fr) minmax(0,1.5fr);
+  gap:13px;
+  align-items:start
+}
+
+.journal-entry.photo-preview img {
+  height:auto;
+  max-height:230px;
+  border-radius:8px;
+  background:#071624;
+  min-height:100px;
+  object-fit:contain
+}
+
+.entry-fields {
+  display:grid;
+  gap:10px
+}
+
+.entry-pair {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:9px
+}
+
+.entry-fields label {
+  font-size:12px;
+  color:#aecddd;
+  display:block;
+  min-width:0
+}
+
+.entry-fields input,.entry-fields textarea {
+  display:block;
+  width:100%;
+  margin-top:4px;
+  font-size:13px
+}
+
+.entry-fields .photo-caption-label {
+  padding:0;
+  font-size:12px
+}
+
+.entry-fields .photo-caption-label textarea {
+  min-height:92px
+}
+
+.journal-progress {
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:space-between;
+  gap:9px;
+  margin:7px 0
+}
+
+.journal-empty {
+  padding:20px;
+  text-align:center;
+  border:1px dashed #41677c;
+  border-radius:10px;
+  color:#9db6c5
+}
+
+.journal-upload {
+  margin-top:12px;
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:10px
+}
+
+.journal-add {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  padding:11px 16px;
+  border:1px solid #5f9cb3;
+  background:#1d435a;
+  color:#d4f5ff;
+  cursor:pointer;
+  border-radius:9px;
+  font-size:13px;
+  font-weight:700
+}
+
+.journal-add:has(input:disabled) {
+  opacity:.45;
+  cursor:not-allowed
+}
+
+.journal-add input {
+  position:absolute;
+  width:1px;
+  height:1px;
+  opacity:0
+}
+
+.journal-add:focus-within {
+  outline:2px solid #b7e9fb;
+  outline-offset:3px
+}
+
+.draft-tools {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:12px 0
+}
+
+.draft-tools button {
+  font-size:12px
+}
+
+.draft-tools small {
+  width:100%;
+  color:#abc0cd
+}
+
+.quest-logs {
+  margin:10px 0;
+  color:#d2e2e9
+}
+
+.quest-logs summary {
+  cursor:pointer;
+  color:#b9e3f2;
+  font-weight:700;
+  font-size:13px
+}
+
+.quest-log {
+  border-left:2px solid #407691;
+  padding:7px 10px;
+  margin:7px 0;
+  background:#0b1f30;
+  border-radius:5px
+}
+
+.quest-log small,.lightbox-entry small {
+  display:block;
+  color:#a9c6d7
+}
+
+.quest-log p,.lightbox-entry p {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+  margin:5px 0
+}
+
+.lightbox-entry {
+  padding:12px 17px;
+  border:1px solid #456577;
+  border-radius:8px;
+  background:#102a3d;
+  max-height:25vh;
+  overflow:auto;
+  color:#dfebf0
+}
+
+.lightbox-entry[hidden] {
+  display:none
+}
+
+@media(max-width:640px) {
+  .entry-body {
+    grid-template-columns:1fr
+  }
+  .entry-pair {
+    grid-template-columns:1fr
+  }
+  .journal-entry.photo-preview img {
+    max-height:240px
+  }
+  .milestone {
+    grid-template-columns:34px 1fr;
+    padding:10px
+  }
+  .milestone-symbol {
+    width:32px;
+    height:32px
+  }
+}

@@ -1,0 +1,214 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /campaigns/winter {
+      function invited() {
+        return request.auth != null
+          && request.auth.token.email_verified == true
+          && request.auth.token.email in [
+            'psipj123@gmail.com'
+            // Add your friends' exact verified email addresses here,
+            // preceded by a comma. Keep every existing invitation.
+          ];
+      }
+
+      function albumOf(st) {
+        return st.get('albumId', 'initial');
+      }
+
+      function validAlbum(albumId) {
+        return albumId is string
+          && albumId.matches('[A-Za-z0-9_-]{1,80}');
+      }
+
+      function validQuest(questId) {
+        return questId is string
+          && questId in [
+            '0-0','0-1','0-2','0-3','0-4','0-5','0-6','0-7','0-8','0-9','0-10','0-11',
+            '0-12','0-13','0-14','0-15','0-16','0-17','0-18','0-19','0-20','0-21','0-22','0-23',
+            '0-24','0-25','0-26','0-27','0-28','0-29','0-30','0-31','1-0','1-1','1-2','1-3',
+            '1-4','1-5','1-6','1-7','1-8','1-9','1-10','1-11','1-12','1-13','1-14','1-15',
+            '1-16','1-17','1-18','1-19','1-20','1-21','1-22','1-23','1-24','1-25','1-26','1-27',
+            '2-0','2-1','2-2','2-3','2-4','2-5','2-6','2-7','2-8','2-9','2-10','2-11',
+            '2-12','2-13','2-14','2-15','2-16','2-17','2-18','2-19','2-20','2-21','2-22','2-23',
+            '2-24','2-25','2-26','2-27','2-28','2-29','3-0','3-1','3-2','3-3','3-4','3-5',
+            '3-6','3-7','3-8','3-9','3-10','3-11','3-12','3-13','3-14','3-15','3-16','3-17',
+            '3-18','3-19','3-20','3-21','3-22','3-23','3-24','3-25','3-26','4-0','4-1','4-2',
+            '4-3','4-4','4-5','4-6','4-7','4-8','4-9','4-10','4-11','4-12','4-13','4-14',
+            '4-15','4-16','4-17','4-18','4-19','4-20','4-21','4-22','4-23','4-24','4-25','4-26',
+            '5-0','5-1','5-2','5-3','5-4','5-5','5-6','5-7','5-8','5-9','5-10','5-11',
+            '5-12','5-13','5-14','5-15','5-16','5-17','5-18','5-19','5-20','5-21','5-22','5-23',
+            '5-24','5-25','5-26','5-27','5-28','5-29','5-30','5-31','5-32','5-33','5-34','5-35'
+          ];
+      }
+
+      function campaignShape() {
+        let st = request.resource.data.state;
+        return request.resource.data.keys().hasOnly(['revision', 'state', 'questKey', 'legacyImport'])
+          && request.resource.data.revision is int
+          && st is map
+          && st.albumId is string
+          && validAlbum(st.albumId)
+          && st.done is map
+          && st.submissions is map
+          && st.players is list;
+      }
+
+      function archiveExists(albumId) {
+        return exists(/databases/$(database)/documents/campaigns/winter/archives/$(albumId));
+      }
+
+      function proofMatches(questId) {
+        let st = request.resource.data.state;
+        let albumId = st.albumId;
+        let proof = getAfter(/databases/$(database)/documents/campaigns/winter/albums/$(albumId)/submissions/$(questId)).data;
+        return st.done[questId] == true
+          && questId in st.submissions
+          && proof.photos is list
+          && proof.photos.size() >= 1
+          && proof.photos.size() <= 5
+          && proof.photos.size() == st.submissions[questId].count
+          && proof.at == st.submissions[questId].at;
+      }
+
+      // Compatibility exception: only import original pre-photo quests into
+      // an empty ORIGINAL season. New campaign submissions require proof.
+      function legacyImport() {
+        let st = request.resource.data.state;
+        return request.resource.data.get('legacyImport', false) == true
+          && st.albumId == 'initial'
+          && st.submissions.size() == 0
+          && st.done.keys().hasOnly([
+            '0-0','0-1','0-2','0-3','0-4','0-5','0-6','0-7','0-8',
+            '1-0','1-1','1-2','1-3','1-4','1-5','1-6','1-7',
+            '2-0','2-1','2-2','2-3','2-4','2-5','2-6','2-7','2-8',
+            '3-0','3-1','3-2','3-3','3-4','3-5','3-6','3-7','3-8','3-9',
+            '4-0','4-1','4-2','4-3','4-4','4-5','4-6','4-7','4-8',
+            '5-0','5-1','5-2','5-3','5-4','5-5','5-6','5-7','5-8','5-9'
+          ]);
+      }
+
+      function completionChangesAllowed() {
+        let before = resource.data.state;
+        let st = request.resource.data.state;
+        let diff = st.done.diff(before.done);
+        let additions = diff.addedKeys().union(diff.changedKeys());
+        let key = request.resource.data.get('questKey', '');
+        return additions.size() == 0
+          || (validQuest(key) && additions.hasOnly([key]) && proofMatches(key))
+          || (before.done.size() == 0 && before.players.size() == 0
+              && before.get('submissions', {}).size() == 0 && legacyImport());
+      }
+
+      function validSeasonTransition() {
+        let oldAlbum = albumOf(resource.data.state);
+        let nextAlbum = request.resource.data.state.albumId;
+        return !archiveExists(nextAlbum)
+          && (oldAlbum == nextAlbum
+              || (request.resource.data.state.done.size() == 0
+                  && request.resource.data.state.submissions.size() == 0
+                  && existsAfter(/databases/$(database)/documents/campaigns/winter/archives/$(oldAlbum))));
+      }
+
+      allow read: if invited();
+
+      allow create: if invited()
+        && campaignShape()
+        && request.resource.data.revision == 1
+        && request.resource.data.state.albumId == 'initial'
+        && !archiveExists('initial')
+        && (request.resource.data.state.done.size() == 0 || legacyImport());
+
+      allow update: if invited()
+        && campaignShape()
+        && request.resource.data.revision == resource.data.revision + 1
+        && validSeasonTransition()
+        && completionChangesAllowed();
+
+      // Each quest has its own bounded photo document, rather than adding
+      // image bytes to the main scoreboard document.
+      match /albums/{albumId}/submissions/{questId} {
+        function current() {
+          return getAfter(/databases/$(database)/documents/campaigns/winter).data.state;
+        }
+
+        function validPhoto(photo) {
+          return photo is string
+            && photo.size() <= 220000
+            && photo.matches('data:image/(jpeg|webp);base64,[A-Za-z0-9+/=]+');
+        }
+
+        // Keep every photo document comfortably below the 1 MiB Firestore limit.
+        // Old proofs (up to 220 KB each) remain valid; new images are compressed
+        // to 140 KB by the client, allowing up to five photos.
+        function photoBytes(p) {
+          return p[0].size()
+            + (p.size() > 1 ? p[1].size() : 0)
+            + (p.size() > 2 ? p[2].size() : 0)
+            + (p.size() > 3 ? p[3].size() : 0)
+            + (p.size() > 4 ? p[4].size() : 0);
+        }
+
+        function validPhotoRecord() {
+          let d = request.resource.data;
+          return d.keys().hasOnly(['photos', 'at'])
+            && d.at is string && d.at.size() <= 40
+            && d.photos is list
+            && d.photos.size() >= 1 && d.photos.size() <= 5
+            && validPhoto(d.photos[0])
+            && (d.photos.size() < 2 || validPhoto(d.photos[1]))
+            && (d.photos.size() < 3 || validPhoto(d.photos[2]))
+            && (d.photos.size() < 4 || validPhoto(d.photos[3]))
+            && (d.photos.size() < 5 || validPhoto(d.photos[4]))
+            && photoBytes(d.photos) <= 960000;
+        }
+
+        function matchesSubmission() {
+          let st = current();
+          return st.albumId == albumId
+            && st.done[questId] == true
+            && questId in st.submissions
+            && st.submissions[questId].count == request.resource.data.photos.size()
+            && st.submissions[questId].at == request.resource.data.at;
+        }
+
+        allow read: if invited();
+        allow create, update: if invited()
+          && validAlbum(albumId) && validQuest(questId)
+          && !archiveExists(albumId)
+          && validPhotoRecord() && matchesSubmission();
+        allow delete: if invited()
+          && validAlbum(albumId) && validQuest(questId)
+          && !archiveExists(albumId)
+          && current().albumId == albumId
+          && !(questId in current().submissions);
+      }
+
+      // Season snapshots and their photo albums cannot be modified via the app.
+      match /archives/{albumId} {
+        function prior() {
+          return get(/databases/$(database)/documents/campaigns/winter).data.state;
+        }
+        function next() {
+          return getAfter(/databases/$(database)/documents/campaigns/winter).data.state;
+        }
+
+        allow read: if invited();
+        allow create: if invited()
+          && validAlbum(albumId)
+          && request.resource.data.keys().hasOnly(['title', 'archivedAt', 'state', 'catalog', 'summary'])
+          && request.resource.data.title is string
+          && request.resource.data.title.size() <= 80
+          && request.resource.data.archivedAt is string
+          && request.resource.data.archivedAt.size() <= 40
+          && request.resource.data.state is map
+          && request.resource.data.state.albumId == albumId
+          && request.resource.data.catalog is map
+          && request.resource.data.summary is map
+          && albumOf(prior()) == albumId
+          && next().albumId != albumId;
+      }
+    }
+  }
+}

@@ -1,0 +1,82 @@
+/* Completion effects, toast notices, and reduced-motion support. */
+#toastHost {
+  position:fixed;
+  bottom:20px;
+  right:20px;
+  z-index:120;
+  max-width:min(400px,calc(100vw - 32px));
+  pointer-events:none
+}
+
+.winter-toast {
+  padding:15px 18px;
+  border:1px solid #7fd3b0;
+  border-radius:10px;
+  background:#143b36f5;
+  box-shadow:0 8px 35px #0007;
+  color:#edfff1;
+  display:grid;
+  gap:5px;
+  animation:toast-in .25s ease-out
+}
+
+.winter-toast strong {
+  font-size:15px
+}
+
+.winter-toast small {
+  color:#d0e7d7
+}
+
+.winter-toast.info {
+  background:#15364bf5;
+  border-color:#79b8d0
+}
+
+.celebration-spark {
+  position:fixed;
+  left:50%;
+  top:44%;
+  pointer-events:none;
+  z-index:119;
+  color:var(--particle);
+  font-size:18px;
+  animation:spark-flight 1.5s ease-out forwards;
+  text-shadow:0 0 10px currentColor
+}
+
+@keyframes spark-flight {
+  0% {
+    opacity:0;
+    transform:translate(0,0) scale(.3)
+  }
+  15% {
+    opacity:1
+  }
+  100% {
+    opacity:0;
+    transform:translate(var(--dx),var(--dy)) rotate(var(--rot)) scale(.7)
+  }
+}
+
+@keyframes toast-in {
+  from {
+    transform:translateY(12px);
+    opacity:.2
+  }
+  to {
+    transform:translateY(0);
+    opacity:1
+  }
+}
+
+@media(prefers-reduced-motion:reduce) {
+  *,*::before,*::after {
+    scroll-behavior:auto!important;
+    animation-duration:.001ms!important;
+    transition-duration:.001ms!important
+  }
+  .celebration-spark {
+    display:none
+  }
+}

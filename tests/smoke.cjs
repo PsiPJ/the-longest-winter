@@ -1,0 +1,86 @@
+const fs=require('fs'),vm=require('vm'),assert=require('node:assert/strict');
+const path=require('node:path'),root=path.resolve(__dirname,'..');
+const html=fs.readFileSync(path.join(root,'index.html'),'utf8');
+const scripts=[...html.matchAll(/<script src="([^"]+)"\s*><\/script>/g)].map(m=>({name:m[1],code:fs.readFileSync(path.join(root,m[1]),'utf8')}));
+assert.equal(scripts.length,8,'All classic scripts must be present in document order.');
+
+const nodes=new Map();function node(id){if(!nodes.has(id))nodes.set(id,{id,innerHTML:'',textContent:'',value:id==='musicVolume'?'35':'',hidden:false,disabled:false,dataset:{},style:{},handlers:{},open:false,append(){},play(){return Promise.resolve()},pause(){this.handlers.pause?.()},remove(){},removeAttribute(){},setAttribute(){},addEventListener(e,f){this.handlers[e]=f},reportValidity(){return true},showModal(){this.open=true},close(){this.open=false},querySelectorAll(){return []}});return nodes.get(id)}
+const context=vm.createContext({console,document:{getElementById:node,querySelectorAll:()=>[],createElement:()=>node('generated'),body:{append(){},dataset:{}},addEventListener(){}},window:{addEventListener(){}},localStorage:{getItem:()=>null,setItem(){}},matchMedia:()=>({matches:false}),setTimeout:()=>1,clearTimeout(){},setInterval:()=>{},queueMicrotask,structuredClone,crypto:require('crypto'),confirm:()=>true,prompt:()=>'Christmas 2027'});
+const run=code=>vm.runInContext(code,context),event={preventDefault(){}};
+(async()=>{
+for(const script of scripts)vm.runInContext(script.code,context,{filename:script.name});
+assert.equal(run('tab'),'Kingdom');assert.match(node('content').innerHTML,/Kingdom progress/);assert.match(node('content').innerHTML,/The winter journey/);assert.doesNotMatch(node('content').innerHTML,/Recent memories.*Alice/);
+assert.equal(run('theme'),'aurora');run('toggleTheme()');assert.equal(run('theme'),'hearth');assert.match(node('themeToggle').textContent,/Hearth/);run('toggleTheme()');
+assert.equal(run('finderMatch("snowball").length>1'),true);assert.equal(run('finderMatch("xyznotfound").length'),0);assert.equal(run('finderMatch("","Architect").length'),32);
+run('openFinder()');assert.ok(node('questFinder').open);node('finderInput').value='golf';run('renderFinder()');assert.match(node('finderResults').innerHTML,/Golf/);
+run('toggleBookmark("0-1")');assert.equal(run('bookmarks.has("0-1")'),true);assert.equal(run('finderMatch("","all","pinned")[0]'),'0-1');run('openFinder("pinned")');assert.match(node('finderResults').innerHTML,/O Christmas Tree/);
+run('jumpQuest("0-1")');assert.equal(run('tab'),'Quests');assert.equal(run('role'),0);assert.match(node('content').innerHTML,/id="quest-0-1"/);assert.match(node('content').innerHTML,/data-bookmark="0-1" aria-label="Remove bookmark/);
+run('toggleBookmark("0-1")');assert.equal(run('bookmarks.size'),0);
+run('tab="Kingdom";render()');assert.match(node('content').innerHTML,/My bookmarks/);
+
+assert.equal(run('keyList.length'),180);assert.equal(run('maxPoints'),34775);
+assert.deepEqual(JSON.parse(run('JSON.stringify(roles.map(r=>r[3].length))')),[32,28,30,27,27,36]);
+assert.deepEqual(JSON.parse(run('JSON.stringify(roleMaxima)')),[7525,5175,6000,4925,5300,5850]);
+assert.equal(run('tierFor(400)'),'grand');assert.equal(run('tierFor(225)'),'signature');assert.equal(run('tierFor(175)'),'project');assert.equal(run('tierFor(100)'),'focused');assert.equal(run('tierFor(75)'),'quick');
+assert.equal(run('new Set(Object.values(catalog).map(q=>tierFor(q.points))).size'),5);
+for(const t of ['Kingdom','Quests','Players','Frost Legion','Frost Moon','Chronicle','Rules','Settings']){run('tab='+JSON.stringify(t)+';render()');assert.match(node('content').innerHTML,/<section/)}
+run('tab="Quests";role=0;render()');assert.match(node('content').innerHTML,/32 quests · 7,525 CS/);assert.match(node('content').innerHTML,/28 quests · 5,175 CS/);assert.match(node('content').innerHTML,/North Pole Golf Club/);assert.ok(!node('content').innerHTML.includes('data-submission='));
+await node('content').handlers.change({target:{id:'difficultyFilter',value:'grand',dataset:{}}});assert.match(node('content').innerHTML,/North Pole Golf Club/);assert.ok(!node('content').innerHTML.includes('Lights Along the Lane'));
+run('difficultyFilter="all";role=2;render()');assert.match(node('content').innerHTML,/30 quests · 6,000 CS/);
+run('globalThis.testLegion=fresh();testLegion.legionAt=new Date(900000).toISOString()');
+assert.equal(run('legionStatusText(testLegion,1000000)'),'Awaiting Hardmode');
+assert.throws(()=>run('legionRecord(testLegion,"start",1000000)'),/Hardmode/);
+assert.throws(()=>run('legionMilestone(testLegion,"mechanical",1000000,"The Twins")'),/first siege result/);
+run('legionMilestone(testLegion,"hardmode",1000000)');
+assert.equal(run('testLegion.legionAt'),'');assert.equal(run('legionStatusText(testLegion,1000000)'),'First siege unlocked');
+assert.throws(()=>run('legionRecord(testLegion,"start",1000000)'),/preparations/);
+run('testLegion.legionPrep=siegePrep.map(p=>p[0]);legionRecord(testLegion,"start",1000000)');
+assert.equal(run('runVersion(testLegion.legionRuns[0])'),3);assert.equal(run('legionStatusText(testLegion,1000000)'),'20:00');
+assert.throws(()=>run('legionRecord(testLegion,"clear",1000001)'),/battle objectives/);
+run('testLegion.legionRuns[0].objectives=siegeObjectives.map(o=>o[0])');
+assert.equal(run('legionStatusText(testLegion,2200001)'),'Time expired');
+assert.throws(()=>run('legionRecord(testLegion,"clear",2200001)'),/time limit/);
+run('legionRecord(testLegion,"fail",2200001)');
+assert.equal(run('legionStatusText(testLegion,2200002)'),'Awaiting a mechanical boss');
+assert.throws(()=>run('legionRecord(testLegion,"start",2200002)'),/mechanical boss/);
+assert.equal(run('moonUnlocked(testLegion)'),false);
+run('legionMilestone(testLegion,"mechanical",2200002,"The Twins");testLegion=normalize(testLegion)');
+assert.equal(run('testLegion.legionMechName'),'The Twins');assert.equal(run('legionStatusText(testLegion,2200002)'),'Retry unlocked');
+run('legionRecord(testLegion,"start",2200003);testLegion.legionRuns[1].objectives=siegeObjectives.map(o=>o[0]);legionRecord(testLegion,"clear",2201000)');
+assert.equal(run('testLegion.legionRuns[1].trigger'),'mechanical');
+assert.equal(run('legionCleared(testLegion)'),true);assert.equal(run('moonUnlocked(testLegion)'),true);assert.equal(run('requiredPhotoCount("3-7",testLegion)'),3);
+run('globalThis.oldRun=fresh();oldRun.legionPrep=["beacon","supply","battleplan"];delete oldRun.legionPrepVersion;oldRun.legionAt=new Date(1000000).toISOString();oldRun.legionRuns[0]={startedAt:new Date(1000000).toISOString(),finishedAt:"",result:"active",contractVersion:2,objectives:["line"]};oldRun=normalize(oldRun)');
+assert.equal(run('oldRun.legionPrepVersion'),2);assert.equal(run('oldRun.legionPrep.length'),3);assert.equal(run('legionStatusText(oldRun,1000000)'),'15:00');assert.throws(()=>run('legionRecord(oldRun,"clear",1001000)'),/battle objectives/);
+run('oldRun.legionRuns[0].objectives.push("relay");legionRecord(oldRun,"clear",1001000);oldRun=normalize(oldRun)');assert.equal(run('oldRun.legionRuns[0].contractVersion'),2);assert.equal(run('requiredPhotoCount("3-7",oldRun)'),2);
+assert.equal(run('multiplier(20,15160)'),4);
+run('authorized=true;access="live";state=normalize({...fresh(),players:[{id:"a",name:"Alice",role:"Architect"},{id:"b",name:"Bob",role:"Explorer"}]});globalThis.proofStore={};cloud={save:async(n,e={})=>{state=normalize(n);if(e.proof){if(e.proof.remove)delete proofStore[e.proof.key];else proofStore[e.proof.key]=e.proof.data}return true},readQuest:async(a,k)=>proofStore[k]}');
+node('memberPicker').querySelectorAll=()=>[{value:'a'},{value:'b'}];
+await run('openSubmission("2-12")');assert.ok(node('questDialog').open);assert.match(node('proofInstruction').textContent,/at least 5 distinct photo entries/);
+run('draft.photos=["data:image/jpeg;base64,AAAA"]');await node('submissionForm').handlers.submit(event);assert.match(node('submissionMessage').textContent,/at least 5/);
+run('draft.photos=Array.from({length:5},(_,i)=>"data:image/jpeg;base64,AAA"+"ABCDE"[i]);draft.captions=["first"];draft.titles=["First cave"];draft.places=["Snow caverns"]');await node('submissionForm').handlers.submit(event);assert.match(node('submissionMessage').textContent,/40 characters/);
+run('draft.captions=Array.from({length:5},(_,i)=>"Observation "+(i+1)+": Underground ice cave, a wonderful natural feature with a useful path.")');
+await node('submissionForm').handlers.submit(event);assert.equal(run('state.done["2-12"]'),true);assert.match(node('toastHost').innerHTML,/Quest completed/);assert.equal(run('state.submissions["2-12"].count'),5);assert.equal(run('state.submissions["2-12"].captions.length'),5);assert.equal(run('state.submissions["2-12"].journal'),true);
+assert.equal(run('state.credits["2-12"].length'),2);assert.equal(run('score()'),175);
+let first=run('state.submissions["2-12"].firstAt');await run('openSubmission("2-12")');assert.equal(run('draft.captions.length'),5);assert.equal(run('draft.titles[0]'),'First cave');assert.equal(run('draft.places[0]'),'Snow caverns');assert.match(run('draft.captions[0]'),/Observation 1/);
+run('draft.captions[0]="Revised observation: a gorgeous ice cave with natural crystals and a safe path."');
+await node('submissionForm').handlers.submit(event);assert.equal(run('state.submissions["2-12"].firstAt'),first);
+run('state.legionAt=testLegion.legionAt;state.legionHardmodeAt=testLegion.legionHardmodeAt;state.legionMechAt=testLegion.legionMechAt;state.legionMechName=testLegion.legionMechName;state.legionRuns=testLegion.legionRuns;state.legionPrep=testLegion.legionPrep;state.legionPrepVersion=3;state.waves=[20,null,null];state.moonScores=[15160,null,null];state.moonAt=[new Date(Date.now()+120000).toISOString(),"",""]');
+await run('openSubmission("3-7")');assert.match(node('proofInstruction').textContent,/3–5/);run('draft.photos=Array(2).fill("data:image/jpeg;base64,AAAA")');await node('submissionForm').handlers.submit(event);assert.match(node('submissionMessage').textContent,/at least 3/);run('draft.photos.push("data:image/jpeg;base64,AAAA");draft.captions=["Loadouts","Allies","Victory"]');await node('submissionForm').handlers.submit(event);assert.equal(run('state.done["3-7"]'),true);assert.equal(run('score()'),475);assert.equal(run('summarize(state).final'),1900);
+run('globalThis.snap={st:state,cat:catalog,stats:summarize(state),title:"Example Christmas",archivedAt:new Date().toISOString()}');const story=run('archiveHTML(snap,proofStore)');
+assert.match(story,/Revised observation/);assert.match(story,/First cave/);assert.match(story,/Snow caverns/);assert.match(story,/first mechanical victory/);assert.match(story,/world enters Hardmode/);assert.match(story,/Seasonal weapons · NPC defense/);assert.match(story,/Frost Moon · attempt 1/);assert.match(story,/180/);assert.equal((story.match(/data-offline-photo="/g)||[]).length,8);
+// Verify the export contains its own style and scripts; no file is left behind.
+assert.ok(story.includes('<style>'));assert.ok(story.includes('storybookViewer'));
+assert.throws(()=>run('safePhotos({at:new Date().toISOString(),photos:Array(5).fill("data:image/jpeg;base64,"+"A".repeat(200000))})'),/incomplete or invalid/);
+assert.equal(run('safePhotos({at:new Date().toISOString(),photos:Array(5).fill("data:image/jpeg;base64,"+"A".repeat(140000))}).length'),5);
+run('state=normalize({...fresh(),players:[{id:"a",name:"Alice",role:"Architect"},{id:"b",name:"Bob",role:"Explorer"}]});globalThis.localDraftStore={};draftDB=async(action,key,value)=>{if(action==="get")return localDraftStore[key];if(action==="put")localDraftStore[key]=clone(value);else delete localDraftStore[key]};currentEmail="example@example.com"');
+await run('openSubmission("5-32")');run('draft.photos=["data:image/jpeg;base64,AAAA"];draft.captions=["Our first headline: winter is here!"];draft.titles=["The first edition"];draft.places=["Wintergate"]');node('submissionNotes').value='Draft newspaper';
+await run('localDraftAction("put")');assert.match(node('submissionMessage').textContent,/Draft saved/);assert.equal(run('Object.keys(state.done).length'),0);
+run('closeSubmission()');await run('openSubmission("5-32")');assert.equal(run('draft.photos.length'),0);await run('localDraftAction("get")');assert.equal(run('draft.titles[0]'),'The first edition');assert.equal(node('submissionNotes').value,'Draft newspaper');assert.equal(run('Object.keys(state.done).length'),0);
+await run('localDraftAction("delete")');assert.equal(run('Object.keys(localDraftStore).length'),0);run('closeSubmission()');
+run('tab="Frost Legion";state=fresh();render()');assert.match(node('content').innerHTML,/Record Hardmode unlocked/);assert.doesNotMatch(node('content').innerHTML,/datetime-local/);
+run('globalThis.twoFails=fresh();legionMilestone(twoFails,"hardmode",1000);legionRecord(twoFails,"miss",1000);legionMilestone(twoFails,"mechanical",1001,"The Destroyer");legionRecord(twoFails,"miss",1002);');assert.equal(run('moonUnlocked(twoFails)'),true);
+assert.equal(run('requiredPhotoCount("5-32",fresh())'),5);assert.equal(run('requiredPhotoCount("2-9",fresh())'),3);assert.equal(run('requiredPhotoCount("1-0",fresh())'),1);
+run('globalThis.legacyField=fresh();legacyField.done["2-12"]=true');assert.equal(run('requiredPhotoCount("2-12",legacyField)'),1);
+run('tab="Kingdom";render()');assert.match(node('content').innerHTML,/Kingdom progress/);assert.match(node('content').innerHTML,/Recent memories/);
+console.log('PASS: modular script loading, dashboard, theme, search, bookmarks, 180 quests, weighted role maxima and tiers, guest filters, seasonal siege timer/NPC objectives, legacy siege compatibility, five-photo journal and captions/edit date, three-photo victory, multipliers and offline storybook.');
+})().catch(e=>{console.error(e);process.exit(1)})
