@@ -68,6 +68,18 @@ run('state.legionAt=testLegion.legionAt;state.legionHardmodeAt=testLegion.legion
 await run('openSubmission("3-7")');assert.match(node('proofInstruction').textContent,/3–5/);run('draft.photos=Array(2).fill("data:image/jpeg;base64,AAAA")');await node('submissionForm').handlers.submit(event);assert.match(node('submissionMessage').textContent,/at least 3/);run('draft.photos.push("data:image/jpeg;base64,AAAA");draft.captions=["Loadouts","Allies","Victory"]');await node('submissionForm').handlers.submit(event);assert.equal(run('state.done["3-7"]'),true);assert.equal(run('score()'),475);assert.equal(run('summarize(state).final'),1900);
 run('globalThis.snap={st:state,cat:catalog,stats:summarize(state),title:"Example Christmas",archivedAt:new Date().toISOString()}');const story=run('archiveHTML(snap,proofStore)');
 assert.match(story,/Revised observation/);assert.match(story,/First cave/);assert.match(story,/Snow caverns/);assert.match(story,/first mechanical victory/);assert.match(story,/world enters Hardmode/);assert.match(story,/Seasonal weapons · NPC defense/);assert.match(story,/Frost Moon · attempt 1/);assert.match(story,/180/);assert.equal((story.match(/data-offline-photo="/g)||[]).length,8);
+// Verify corrective controls preserve unrelated progress and remove victory evidence atomically.
+assert.throws(()=>run('planLegionCorrection(state,"reset")'),/Frost Moon attempts first/);
+run('tab="Frost Legion";render()');assert.match(node('content').innerHTML,/Correct \/ reset Frost Legion/);assert.match(node('content').innerHTML,/Go to Frost Moon/);
+run('tab="Frost Moon";render()');assert.match(node('content').innerHTML,/data-legion-action="moon-reset-0"/);
+await run('handleLegionAction("moon-reset-0")');assert.equal(run('state.waves[0]'),null);assert.equal(run('state.moonScores[0]'),null);assert.equal(run('state.moonAt[0]'),'');
+assert.throws(()=>run('planMoonCorrection(state,0)'),/no recorded result/);
+run('globalThis.correction=planLegionCorrection(state,"undo")');
+assert.equal(run('correction.next.legionRuns[0].result'),'failed');assert.equal(run('correction.next.legionRuns[1]'),null);
+assert.equal(run('correction.next.legionMechName'),'The Twins');assert.equal(run('correction.next.legionPrep.length'),run('state.legionPrep.length'));
+assert.equal(run('correction.next.done["3-7"]'),undefined);assert.equal(run('correction.extras.proof.remove'),true);assert.equal(run('correction.next.done["2-12"]'),true);assert.equal(run('state.done["3-7"]'),true);
+run('tab="Frost Legion";render()');assert.match(node('content').innerHTML,/Undo latest attempt/);assert.match(node('content').innerHTML,/Reset Frost Legion/);
+await run('handleLegionAction("reset")');assert.equal(run('hasLegionRecord()'),false);assert.equal(run('state.done["2-12"]'),true);assert.equal(run('state.players.length'),2);assert.equal(run('state.done["3-7"]'),undefined);assert.equal(run('proofStore["3-7"]'),undefined);assert.equal(run('proofStore["2-12"].photos.length'),5);assert.equal(run('moonUnlocked(state)'),false);
 // Verify the export contains its own style and scripts; no file is left behind.
 assert.ok(story.includes('<style>'));assert.ok(story.includes('storybookViewer'));
 assert.throws(()=>run('safePhotos({at:new Date().toISOString(),photos:Array(5).fill("data:image/jpeg;base64,"+"A".repeat(200000))})'),/incomplete or invalid/);
@@ -82,5 +94,5 @@ run('globalThis.twoFails=fresh();legionMilestone(twoFails,"hardmode",1000);legio
 assert.equal(run('requiredPhotoCount("5-32",fresh())'),5);assert.equal(run('requiredPhotoCount("2-9",fresh())'),3);assert.equal(run('requiredPhotoCount("1-0",fresh())'),1);
 run('globalThis.legacyField=fresh();legacyField.done["2-12"]=true');assert.equal(run('requiredPhotoCount("2-12",legacyField)'),1);
 run('tab="Kingdom";render()');assert.match(node('content').innerHTML,/Kingdom progress/);assert.match(node('content').innerHTML,/Recent memories/);
-console.log('PASS: modular script loading, dashboard, theme, search, bookmarks, 180 quests, weighted role maxima and tiers, guest filters, seasonal siege timer/NPC objectives, legacy siege compatibility, five-photo journal and captions/edit date, three-photo victory, multipliers and offline storybook.');
+console.log('PASS: modular script loading, dashboard, theme, search, bookmarks, 180 quests, weighted role maxima and tiers, guest filters, seasonal siege timer/NPC objectives, legacy siege compatibility, five-photo journal and captions/edit date, three-photo victory, multipliers, scoped event corrections and offline storybook.');
 })().catch(e=>{console.error(e);process.exit(1)})

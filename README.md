@@ -49,6 +49,12 @@ tests/
 
 The classic scripts are loaded in order near the end of the HTML to keep the existing shared state and event handlers compatible. The Firebase adapter is an ES module; its SDK comes from the same Firebase CDN used in Version 9. The Chronicle also intentionally retains an embedded stylesheet in its export routine so every exported storybook works offline and does not need your website's CSS files.
 
+## Correct mistaken event entries
+
+While signed in as a verified invited editor, open **Frost Legion → Correct / reset Frost Legion**. Choose **Undo latest attempt** to remove the latest siege result/timer while preserving prior attempts and preparation, or **Reset Frost Legion** to clear both attempts, preparation and progression milestones. If a victory is removed, the associated Snowman Uprising quest and its evidence are removed too. Other quests and player information remain intact. If you recorded any Frost Moon results, open that tab and choose **Clear attempt** on each recorded attempt before correcting the Frost Legion. Each correction requires confirmation and applies to the shared live season.
+
+For an existing modular deployment, only `js/events.js` needs replacement to enable these event correction controls; no Firestore rules change is needed.
+
 ## Local development
 
 If Python is installed, open a terminal in this folder and run:
